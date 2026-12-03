@@ -9,28 +9,8 @@ from nest.engine.exec import (
     exec_subprocess_in_background,
     exec_subprocess,
 )
+from nest.engine.util import is_port_free
 from nest.topology.address import Address
-
-
-def is_port_free(ns_name: str, port: int) -> bool:
-    """
-    Checks if a port is free within a specified network namespace.
-
-    Parameters
-    ----------
-    ns_name : str
-        The name of the network namespace to check within.
-    port : int
-        The port number to check.
-
-    Returns
-    -------
-    bool
-        True if the port is free, False if the port is in use.
-    """
-    cmd = f"ip netns exec {ns_name} netstat -tuln | grep ':{port} '"
-    exit_status = exec_subprocess(cmd, shell=True)
-    return exit_status == 0  # Port is in use if the command finds a match
 
 
 def get_tun_ip_address(ns_name, port):
@@ -95,7 +75,7 @@ def run_ovpn_server(
         The IP address of the server's tun interface.
     """
 
-    if is_port_free(ns_name, port):
+    if not is_port_free(ns_name, port):
         raise ValueError(
             f"OpenVPN is already running on port {port}. Try using another port."
         )

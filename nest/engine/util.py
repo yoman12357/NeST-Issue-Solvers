@@ -4,6 +4,7 @@
 """Util functions"""
 
 import importlib
+import subprocess
 
 from .exec import exec_subprocess
 
@@ -52,3 +53,22 @@ def is_package_installed(package):
         is_pkg_present = True
 
     return is_pkg_present
+
+
+def is_port_free(ns_name: str, port: int) -> bool:
+    """Check whether a local listening port is available in a namespace.
+
+    Parameters
+    ----------
+    ns_name : str
+        Name of the network namespace to inspect.
+    port : int
+        Local port number to check.
+
+    Returns
+    -------
+    bool
+        True if the port has no TCP listener or unconnected UDP socket.
+    """
+    command = ["ip", "netns", "exec", ns_name, "ss", "-H", "-lntu", f"sport = :{port}"]
+    return not subprocess.check_output(command, text=True).strip()

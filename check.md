@@ -86,6 +86,18 @@ sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_plotter_st
 Expect **2 passed**. The tests check that NeST prefers the Matplotlib
 paper style when it is available and loads its bundled copy otherwise.
 
+## Check the shared namespace port helper
+
+For [#280](https://gitlab.com/nitk-nest/nest/-/work_items/280), run the port
+checks from the repository root. They use `ss` from `iproute2`.
+
+```bash
+sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_engine_port.py
+```
+
+Expect **3 passed**. The tests cover TCP and UDP ports, isolation between
+namespaces, and rejection of an occupied port before OpenVPN starts.
+
 ## Troubleshoot Linux prerequisites
 
 - If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.
