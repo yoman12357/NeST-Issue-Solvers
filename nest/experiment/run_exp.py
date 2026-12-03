@@ -357,7 +357,7 @@ def run_experiment(exp):
         exp_runners.server.extend(server_runner)
 
         # Parse the stored statistics
-        run_workers(setup_parser_workers(exp_runners))
+        run_workers(setup_parser_workers(exp_runners), phase="Parsing")
 
         logger.info("Parsing statistics complete!")
         logger.info("Output results as JSON dump...")
@@ -375,7 +375,7 @@ def run_experiment(exp):
             logger.info("Plotting results...")
 
             # Plot results and dump them as images
-            run_workers(setup_plotter_workers())
+            run_workers(setup_plotter_workers(), phase="Plotting")
 
             logger.info("Plotting complete!")
 
@@ -457,7 +457,7 @@ def run_server(iperf3options, exp_end_t, protocol, is_mptcp):
     return server_list
 
 
-def run_workers(workers):
+def run_workers(workers, *, phase=None):
     """
     Run and wait for processes to finish
 
@@ -465,14 +465,25 @@ def run_workers(workers):
     ----------
     workers: list[multiprocessing.Process]
         List of processes to be run
+    phase: str or None
+        Phase name to report if a worker fails. If omitted, only wait for workers.
     """
-    # Start workers
     for worker in workers:
         worker.start()
 
-    # wait for all the workers to finish
     for worker in workers:
         worker.join()
+
+    if phase is None:
+        return
+
+    failures = ", ".join(
+        f"{worker.name} (exit code {worker.exitcode})"
+        for worker in workers
+        if worker.exitcode != 0
+    )
+    if failures:
+        raise RuntimeError(f"{phase} workers failed: {failures}")
 
 
 def setup_plotter_workers():
