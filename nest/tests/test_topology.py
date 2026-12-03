@@ -3,6 +3,7 @@
 
 """Test APIs from topology sub-package"""
 
+import json
 import unittest
 import subprocess
 
@@ -409,6 +410,40 @@ class TestTopology(unittest.TestCase):
 
         # Enable topology map
         config.set_value("assign_random_names", True)
+
+    def test_qdisc_processes_outgoing_packets_on_ifb(self):
+        sender, receiver = connect(self.n0, self.n1)
+        sender.set_address("10.0.0.1/24")
+        receiver.set_address("10.0.0.2/24")
+        sender.set_attributes("10mbit", "10ms", "fq_codel")
+
+        def packet_count():
+            output = subprocess.check_output(
+                [
+                    "tc",
+                    "-n",
+                    self.n0.id,
+                    "-s",
+                    "-j",
+                    "qdisc",
+                    "show",
+                    "dev",
+                    sender.ifb_id,
+                ],
+                text=True,
+                timeout=5,
+            )
+            stats = json.loads(output)
+            queues = [qdisc for qdisc in stats if qdisc["kind"] == "fq_codel"]
+            self.assertEqual(len(queues), 1, "Expected FQ-CoDel on the IFB device")
+            return queues[0]["packets"]
+
+        before = packet_count()
+        packets = 3
+        self.assertTrue(
+            self.n0.ping("10.0.0.2", preload=packets, packets=packets, verbose=0)
+        )
+        self.assertGreaterEqual(packet_count() - before, packets)
 
     def test_run_inside_node(self):
         n0_n1, n1_n0 = connect(self.n0, self.n1)
