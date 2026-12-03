@@ -15,7 +15,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e . pytest
 ```
 
-## Check the three runtime fixes together
+## Run all issue-specific tests together
 
 Run this command from the repository root.
 
@@ -23,18 +23,20 @@ Run this command from the repository root.
 sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q -ra \
   nest/tests/test_plotter_tc.py \
   nest/tests/test_topology.py::TestTopology::test_qdisc_processes_outgoing_packets_on_ifb \
-  nest/tests/test_run_workers.py
+  nest/tests/test_run_workers.py \
+  nest/tests/test_plotter_style.py \
+  nest/tests/test_engine_port.py \
+  nest/tests/test_engine_netns.py \
+  nest/tests/test_fq_pie.py
 ```
 
-Expect **5 passed**. A skip in the Gnuplot test indicates that Gnuplot was unavailable to the test process. Install `gnuplot-nox` and repeat the check.
+Expect **31 passed** with the listed prerequisites installed. A skip in the Gnuplot test indicates that Gnuplot was unavailable to the test process. Install `gnuplot-nox` and repeat the check. The documentation checks follow below.
 
 | Issue | What the tests check |
 | --- | --- |
 | [#161](https://gitlab.com/nitk-nest/nest/-/work_items/161) | Missing FQ-CoDel statistics leave gaps at the right timestamps. Gnuplot can render a metric with one measurement. |
-| [#209](https://gitlab.com/nitk-nest/nest/-/work_items/209) | A two-node test installs FQ-CoDel on the IFB device. Its kernel packet counter increases when packets pass through. |
-| [#192](https://gitlab.com/nitk-nest/nest/-/work_items/192) | An unsuccessful parser or plotter child exit reaches the parent as a `RuntimeError`. The error includes the phase, worker names, and exit codes. Log-only errors still use the existing handling. |
-
-The regression tests for #161 previously passed in WSL 2. The combined run is the first planned runtime check for #209 and #192.
+| [#209](https://gitlab.com/nitk-nest/nest/-/work_items/209) | Check both HTB roots and rates, the netem and FQ-CoDel leaves, the egress redirect target, and the IFB packet counter during a ping. |
+| [#192](https://gitlab.com/nitk-nest/nest/-/work_items/192) | A failed traffic command, malformed CoAP output, or a plotting error reaches the parent. A successful iperf3 retry preserves the output for parsing. |
 
 ## Check the IFB developer docs
 
@@ -72,6 +74,8 @@ sudo .venv/bin/python examples/basic-examples/point-to-point-1.py
 Expect five packets transmitted, five received, and `0% packet loss`.
 Use the docs build above to review the guidance on `sudo -E` at
 `docs/build/html/user/install.html#running-nest-with-sudo`.
+Follow the same link from the tutorial and FAQ. From the repository README,
+follow the examples link to the installation guide.
 
 ## Check the Matplotlib paper style
 
@@ -98,18 +102,17 @@ sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_engine_por
 Expect **3 passed**. The tests cover TCP and UDP ports, isolation between
 namespaces, and rejection of an occupied port before OpenVPN starts.
 
-## Check the engine's namespace and link commands
+## Check the engine commands
 
-For the first part of [#238](https://gitlab.com/nitk-nest/nest/-/work_items/238),
-run the namespace and link command tests from the repository root.
+For [#238](https://gitlab.com/nitk-nest/nest/-/work_items/238),
+run the command tests from the repository root.
 
 ```bash
 sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_engine_netns.py
 ```
 
-Expect **6 passed**. The tests record the commands for namespace creation,
-deletion, and process cleanup, plus veth and IFB setup and interface mode.
-They intercept subprocess launches so the tested commands never run.
+Expect **10 passed**. The tests record commands for namespaces, links, addresses,
+routes, qdiscs, HTB classes, redirect filters, ping, statistics collection, and forwarding.
 
 ## Check FQ-PIE support detection
 
@@ -120,13 +123,34 @@ FQ-PIE tests from the repository root.
 sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_fq_pie.py
 ```
 
-Expect **4 passed**. The tests check that both interface APIs reject an
-unsupported `tc` before changing the interface, accept FQ-PIE help from
-a supported `tc`, and skip this check for other queue disciplines.
+Expect **6 passed**. The tests cover both interface APIs, a direct IFB call,
+and the case where `tc` recognizes FQ-PIE but the kernel rejects a replacement.
+In that case the previous queue must remain installed.
 
 To check the installed `tc` directly, run `tc qdisc add fq_pie help`.
 An FQ-PIE usage message confirms that the installed tool recognizes the
 options. The kernel also needs FQ-PIE support to install the queue.
+
+On a host that provides the FQ-PIE kernel scheduler, check the actual
+replacement in the network namespace from the repository root.
+
+```bash
+sudo .venv/bin/python - <<'PY'
+import json
+import subprocess
+from nest.topology import Node, connect
+
+left, right = Node("h1"), Node("h2")
+sender, _ = connect(left, right)
+sender.set_qdisc("fq_codel")
+sender.set_qdisc("fq_pie")
+queues = json.loads(subprocess.check_output(
+    ["tc", "-n", left.id, "-j", "qdisc", "show", "dev", sender.ifb_id]
+))
+assert [q["kind"] for q in queues if q.get("parent") == "1:1"] == ["fq_pie"], queues
+print("Kernel installed FQ-PIE on the sending IFB.")
+PY
+```
 
 ## Troubleshoot Linux prerequisites
 
