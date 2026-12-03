@@ -4,6 +4,7 @@
 """Plot tc results"""
 
 import logging
+import math
 import matplotlib.pyplot as plt
 import pandas as pd
 from nest import config
@@ -36,18 +37,17 @@ def _extract_from_tc_stats(stats, node, interface):
     qdisc = stats[0]["kind"]
     start_time = float(stats[0]["timestamp"])
 
-    timestamp = []
-    stats_params = {}
-
-    for param in stats[0]:
-        if param not in ("timestamp", "kind"):
-            stats_params[param] = []
-
-    for data in stats:
-        for param, param_data in stats_params.items():
-            param_data.append(data[param])
-        relative_time = float(data["timestamp"]) - start_time
-        timestamp.append(relative_time)
+    metric_names = dict.fromkeys(
+        param
+        for sample in stats
+        for param in sample
+        if param not in ("timestamp", "kind")
+    )
+    stats_params = {
+        param: [sample.get(param, math.nan) for sample in stats]
+        for param in metric_names
+    }
+    timestamp = [float(sample["timestamp"]) - start_time for sample in stats]
 
     return (qdisc, timestamp, stats_params)
 
@@ -106,6 +106,7 @@ def _plot_tc_stats(stats, node, interface):
                 ["Time (Seconds)", param],
                 legend_string,
                 "Traffic Control (tc) Statistics",
+                smooth=data_frame[1].count() >= 3,
             )
 
 

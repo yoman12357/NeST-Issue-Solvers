@@ -166,7 +166,7 @@ def html_table(row_labels, col_labels, table_data):
     return table_html
 
 
-def simple_gnu_plot(paths, labels, legend, title=""):
+def simple_gnu_plot(paths, labels, legend, title="", *, smooth=True):
     """Plot Gnuplot
 
     Parameters
@@ -179,8 +179,11 @@ def simple_gnu_plot(paths, labels, legend, title=""):
         Legend in the plot
     title : str
         Title for the plot
+    smooth: bool
+        Whether to interpolate points with a cubic spline
     """
     directory = os.getcwd() + "/"
+    plot_style = "lines smooth csplines" if smooth else "points"
     pltline = (
         f"set term postscript eps enhanced color blacktext 'Arial'\n"
         f"set output '{directory}{paths['eps']}'\n"
@@ -193,7 +196,7 @@ def simple_gnu_plot(paths, labels, legend, title=""):
         f"if (Y_min == Y_max) set yrange [Y_min-1:Y_max+1]\n"
         f"plot '{directory}{paths['dat']}' "
         f"title '{legend}' "
-        "with lines smooth csplines "
+        f"with {plot_style} "
         "lw 1.5 lc rgb 'red'\n"
     )
 
