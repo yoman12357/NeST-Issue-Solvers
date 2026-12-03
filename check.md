@@ -59,6 +59,20 @@ Check that the three Linux manual links appear under **Further reading**.
 Run the two-node example from that section. Expect a separate interface
 listing for each node and the message `Ping between namespaces succeeded.`
 
+## Check running NeST with sudo
+
+For [#231](https://gitlab.com/nitk-nest/nest/-/work_items/231), run the
+point-to-point example from the repository root with the virtual
+environment from the setup above.
+
+```bash
+sudo .venv/bin/python examples/basic-examples/point-to-point-1.py
+```
+
+Expect five packets transmitted, five received, and `0% packet loss`.
+Use the docs build above to review the guidance on `sudo -E` at
+`docs/build/html/user/install.html#running-nest-with-sudo`.
+
 ## Troubleshoot Linux prerequisites
 
 - If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.

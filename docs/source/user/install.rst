@@ -15,7 +15,7 @@ Note that NeST is supported only for **Linux** systems currently.
 1. Installing NeST python package
 ---------------------------------
 
-First, ensure that you have python version 3.6 or above in your system::
+For this source checkout, use Python 3.12 or a later Python 3 release::
 
     $ python3 -V
 
@@ -244,3 +244,31 @@ You can skip all the following steps if you are using the docker image of NeST.
         To install VLC on Ubuntu run::
 
             $ sudo apt install vlc
+
+.. _running-nest-with-sudo:
+
+3. Running NeST with sudo
+-------------------------
+
+NeST needs privileges to create Linux network namespaces. On Ubuntu,
+you can use ``sudo`` to run an experiment. Run these commands from the
+repository root after installing NeST and the tools the example uses.
+
+If you installed NeST in a virtual environment named ``.venv``, use its
+Python interpreter directly::
+
+    $ sudo .venv/bin/python examples/basic-examples/point-to-point-1.py
+
+The explicit path selects the virtual environment even when ``sudo``
+resets ``PATH``. If NeST is available to the system Python selected by
+``sudo``, you can use ``sudo python3`` with the same script.
+
+The ``-E`` option asks ``sudo`` to preserve the calling shell's environment.
+Use it if your experiment needs those variables and your ``sudo``
+implementation and policy support it::
+
+    $ sudo -E .venv/bin/python examples/basic-examples/point-to-point-1.py
+
+Some versions of `Ubuntu's sudo-rs <https://ubuntu.com/server/docs/reference/other-tools/sudo-rs/>`_
+ignore ``-E``. The first command is sufficient to select the virtual
+environment and run this example.
