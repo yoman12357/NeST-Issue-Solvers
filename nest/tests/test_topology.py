@@ -417,31 +417,63 @@ class TestTopology(unittest.TestCase):
         receiver.set_address("10.0.0.2/24")
         sender.set_attributes("10mbit", "10ms", "fq_codel")
 
-        def packet_count():
-            output = subprocess.check_output(
-                [
-                    "tc",
-                    "-n",
-                    self.n0.id,
-                    "-s",
-                    "-j",
-                    "qdisc",
-                    "show",
-                    "dev",
-                    sender.ifb_id,
-                ],
+        def tc(*args):
+            return subprocess.check_output(
+                ["tc", "-n", self.n0.id, *args],
                 text=True,
                 timeout=5,
             )
-            stats = json.loads(output)
-            queues = [qdisc for qdisc in stats if qdisc["kind"] == "fq_codel"]
+
+        for device, leaf_kind in ((sender.id, "netem"), (sender.ifb_id, "fq_codel")):
+            queues = json.loads(tc("-j", "qdisc", "show", "dev", device))
+            self.assertTrue(
+                any(
+                    q["kind"] == "htb" and q["handle"] == "1:" and q.get("root")
+                    for q in queues
+                ),
+                queues,
+            )
+            self.assertTrue(
+                any(
+                    q["kind"] == leaf_kind and q.get("parent") == "1:1" for q in queues
+                ),
+                queues,
+            )
+            # Older supported iproute2 versions only print classes as text.
+            classes = tc("class", "show", "dev", device)
+            self.assertRegex(classes, r"(?im)^class htb 1:1\s+[^\n]*\brate 10Mbit\b")
+
+        filters = json.loads(
+            tc("-j", "filter", "show", "dev", sender.id, "parent", "1:")
+        )
+        redirects = [
+            action.get("to_dev")
+            for entry in filters
+            if entry["kind"] == "u32" and entry.get("protocol") == "all"
+            for action in entry.get("options", {}).get("actions", [])
+            if action["kind"] == "mirred"
+            and action.get("direction") == "egress"
+            and action.get("mirred_action") == "redirect"
+        ]
+        self.assertEqual(redirects, [sender.ifb_id])
+
+        def packet_count():
+            stats = json.loads(tc("-s", "-j", "qdisc", "show", "dev", sender.ifb_id))
+            queues = [
+                q for q in stats if q["kind"] == "fq_codel" and q.get("parent") == "1:1"
+            ]
             self.assertEqual(len(queues), 1, "Expected FQ-CoDel on the IFB device")
             return queues[0]["packets"]
 
         before = packet_count()
         packets = 3
         self.assertTrue(
-            self.n0.ping("10.0.0.2", preload=packets, packets=packets, verbose=0)
+            self.n0.ping(
+                receiver.get_address(ipv6=False),
+                preload=packets,
+                packets=packets,
+                verbose=0,
+            )
         )
         self.assertGreaterEqual(packet_count() - before, packets)
 
