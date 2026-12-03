@@ -11,7 +11,7 @@ from nest.engine.gnuplot import build_gnuplot
 from ..pack import Pack
 
 
-def simple_plot(title, x_list, y_list, labels, legend_string=None):
+def simple_plot(title, x_list, y_list, labels, legend_string=None, *, marker=None):
     """
     Plot values
 
@@ -36,7 +36,7 @@ def simple_plot(title, x_list, y_list, labels, legend_string=None):
     """
     fig = plt.figure()
     axis = fig.add_subplot(1, 1, 1)
-    axis.plot(x_list, y_list)
+    axis.plot(x_list, y_list, marker=marker)
     axis.set_xlabel(labels[0])
     axis.set_ylabel(labels[1])
     axis.set_title(title)
@@ -194,7 +194,7 @@ def simple_gnu_plot(paths, labels, legend, title="", *, smooth=True):
         f"stats '{directory}{paths['dat']}' using 2 prefix 'Y' nooutput\n"
         f"set autoscale y\n"
         f"if (Y_min == Y_max) set yrange [Y_min-1:Y_max+1]\n"
-        f"plot '{directory}{paths['dat']}' "
+        f"plot '{directory}{paths['dat']}' using 1:2 "
         f"title '{legend}' "
         f"with {plot_style} "
         "lw 1.5 lc rgb 'red'\n"

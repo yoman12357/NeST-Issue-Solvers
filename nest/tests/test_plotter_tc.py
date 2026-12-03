@@ -62,3 +62,27 @@ class TestTcPlotter(unittest.TestCase):
 
             artifact = Path(directory, "tc", "n1_eth0_fq_codel_memory_used.eps")
             self.assertTrue(artifact.read_bytes().startswith(b"%!PS"))
+            script = artifact.with_suffix(".plt").read_text()
+            self.assertIn("using 1:2", script)
+            self.assertIn("with points", script)
+
+    def test_isolated_matplotlib_measurement_has_a_marker(self):
+        stats = [
+            {"kind": "fq_codel", "timestamp": "10"},
+            {"kind": "fq_codel", "timestamp": "11", "memory_used": 128},
+            {"kind": "fq_codel", "timestamp": "12"},
+        ]
+        with (
+            patch(
+                "nest.experiment.plotter.tc.config.get_value",
+                side_effect=lambda key: key == "enable_matplot",
+            ),
+            patch.object(Pack, "dump_datfile"),
+            patch.object(Pack, "dump_plot") as save,
+        ):
+            plot_tc({"n1": [{"eth0": {"1:": stats}}]})
+        line = save.call_args.args[2].axes[0].lines[0]
+        self.assertEqual(line.get_marker(), "o")
+        first, measurement, last = line.get_ydata()
+        self.assertTrue(math.isnan(first) and math.isnan(last))
+        self.assertEqual(measurement, 128)

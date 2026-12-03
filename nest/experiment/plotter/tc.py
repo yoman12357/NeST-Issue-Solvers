@@ -79,6 +79,10 @@ def _plot_tc_stats(stats, node, interface):
         # Always generate data files
         data_frame = pd.DataFrame(list(zip(timestamp, stats_params[param])))
         Pack.dump_datfile("tc", f"{base_filename}.dat", data_frame)
+        observations = data_frame[1].count()
+        if observations == 0:
+            continue
+        sparse = observations < len(timestamp) or observations == 1
 
         # Generate plot using matplotlib
         if config.get_value("enable_matplot"):
@@ -88,6 +92,7 @@ def _plot_tc_stats(stats, node, interface):
                 stats_params[param],
                 ["Time (Seconds)", param],
                 legend_string=legend_string,
+                marker="o" if sparse else None,
             )
             Pack.dump_plot("tc", f"{base_filename}.png", fig)
             plt.close(fig)
@@ -106,7 +111,7 @@ def _plot_tc_stats(stats, node, interface):
                 ["Time (Seconds)", param],
                 legend_string,
                 "Traffic Control (tc) Statistics",
-                smooth=data_frame[1].count() >= 3,
+                smooth=not sparse and observations >= 3,
             )
 
 
