@@ -1,0 +1,43 @@
+# Check the NeST fixes on Linux
+
+## Set up the checkout
+
+Use Ubuntu 24.04 or later on a Linux machine with Python 3.12 or newer and sudo access. NeST uses Linux network namespaces. The IFB test also needs kernel support for IFB and FQ-CoDel.
+
+```bash
+sudo apt update
+sudo apt install git python3 python3-venv iproute2 iputils-ping gnuplot-nox kmod
+
+git clone --branch main https://github.com/yoman12357/NeST-Issue-Solvers.git
+cd NeST-Issue-Solvers
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install -e . pytest
+```
+
+## Check all three issues together
+
+Run this command from the repository root.
+
+```bash
+sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q -ra \
+  nest/tests/test_plotter_tc.py \
+  nest/tests/test_topology.py::TestTopology::test_qdisc_processes_outgoing_packets_on_ifb \
+  nest/tests/test_run_workers.py
+```
+
+Expect **5 passed**. A skip in the Gnuplot test indicates that Gnuplot was unavailable to the test process. Install `gnuplot-nox` and repeat the check.
+
+| Issue | What the tests check |
+| --- | --- |
+| [#161](https://gitlab.com/nitk-nest/nest/-/work_items/161) | Missing FQ-CoDel statistics leave gaps at the right timestamps. Gnuplot can render a metric with one measurement. |
+| [#209](https://gitlab.com/nitk-nest/nest/-/work_items/209) | A two-node test installs FQ-CoDel on the IFB device. Its kernel packet counter increases when packets pass through. |
+| [#192](https://gitlab.com/nitk-nest/nest/-/work_items/192) | An unsuccessful parser or plotter child exit reaches the parent as a `RuntimeError`. The error includes the phase, worker names, and exit codes. Log-only errors still use the existing handling. |
+
+The regression tests for #161 previously passed in WSL 2. The combined run is the first planned runtime check for #209 and #192.
+
+## Troubleshoot Linux prerequisites
+
+- If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.
+- If Linux cannot create the IFB device, run `sudo modprobe ifb` and repeat the tests. If the module is unavailable, use a kernel that provides IFB.
+- If a test fails, rerun the same command with `-vv` in place of `-q`. Record the failing test name, Python version, and `uname -r` output.

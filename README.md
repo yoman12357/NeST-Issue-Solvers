@@ -43,3 +43,7 @@ sudo python3 -m unittest -v
 ## Contributing
 
 To contribute, read [CONTRIBUTING.md](https://gitlab.com/nitk-nest/nest/-/blob/master/CONTRIBUTING.md)
+
+## NeST-Issue-Solvers
+
+See [check.md](check.md) to verify issues #161, #209, and #192 on Linux.
