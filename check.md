@@ -51,6 +51,14 @@ Open `docs/build/html/developer/architecture.html#traffic-shaping-with-ifb`.
 The packet-path diagram should show the redirect from the sending veth to
 the IFB, the selected qdisc on the IFB, and `netem` on the sending veth.
 
+## Check the network namespace docs
+
+For [#113](https://gitlab.com/nitk-nest/nest/-/work_items/113), use the docs
+build above and open `docs/build/html/developer/introduction.html#network-namespaces`.
+Check that the three Linux manual links appear under **Further reading**.
+Run the two-node example from that section. Expect a separate interface
+listing for each node and the message `Ping between namespaces succeeded.`
+
 ## Troubleshoot Linux prerequisites
 
 - If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.
