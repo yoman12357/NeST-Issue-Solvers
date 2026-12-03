@@ -98,6 +98,19 @@ sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_engine_por
 Expect **3 passed**. The tests cover TCP and UDP ports, isolation between
 namespaces, and rejection of an occupied port before OpenVPN starts.
 
+## Check the engine's namespace and link commands
+
+For the first part of [#238](https://gitlab.com/nitk-nest/nest/-/work_items/238),
+run the namespace and link command tests from the repository root.
+
+```bash
+sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_engine_netns.py
+```
+
+Expect **6 passed**. The tests record the commands for namespace creation,
+deletion, and process cleanup, plus veth and IFB setup and interface mode.
+They intercept subprocess launches so the tested commands never run.
+
 ## Troubleshoot Linux prerequisites
 
 - If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.
