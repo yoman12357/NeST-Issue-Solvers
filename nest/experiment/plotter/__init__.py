@@ -14,7 +14,8 @@ from matplotlib import style
 matplotlib.use("agg")
 
 # Set plot style
-plotter_folder = Path(__file__).resolve().parent
-seaborn_paper_config_path = plotter_folder / "seaborn-v0_8-paper.mplstyle"
-style.use(seaborn_paper_config_path)
+try:
+    style.use("seaborn-v0_8-paper")
+except OSError:
+    style.use(Path(__file__).resolve().with_name("seaborn-v0_8-paper.mplstyle"))
 style.use("ggplot")

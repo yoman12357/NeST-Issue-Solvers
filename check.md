@@ -73,6 +73,19 @@ Expect five packets transmitted, five received, and `0% packet loss`.
 Use the docs build above to review the guidance on `sudo -E` at
 `docs/build/html/user/install.html#running-nest-with-sudo`.
 
+## Check the Matplotlib paper style
+
+For [#262](https://gitlab.com/nitk-nest/nest/-/work_items/262), run these
+tests from the repository root with the virtual environment from the
+setup above.
+
+```bash
+sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_plotter_style.py
+```
+
+Expect **2 passed**. The tests check that NeST prefers the Matplotlib
+paper style when it is available and loads its bundled copy otherwise.
+
 ## Troubleshoot Linux prerequisites
 
 - If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.
