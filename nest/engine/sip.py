@@ -105,4 +105,5 @@ def run_sip_client(
         stderr=err,
         timeout=duration,
         signal_on_timeout=signal.SIGTERM,
+        duration_limit=True,
     )

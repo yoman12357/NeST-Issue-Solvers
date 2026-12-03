@@ -285,4 +285,5 @@ def run_mpeg_dash_client(
         stdout=out,
         stderr=err,
         timeout=duration,
+        duration_limit=True,
     )

@@ -4,7 +4,6 @@
 """Runs iperf command to setup UDP flows"""
 
 import os
-import tempfile
 from time import sleep
 from functools import partial
 import json
@@ -161,31 +160,34 @@ class Iperf3Runner(Runner):
 
         waiting_time = self.run_time
         while True:
-            super().run(
-                partial(
-                    run_iperf_client,
-                    self.ns_id,
-                    iperf3_options_string,
-                    self.destination_address.get_addr(with_subnet=False),
-                    self.destination_address.is_ipv6(),
-                    self.is_mptcp,
-                ),
-                error_string_prefix="Running iperf3 Client",
+            status = run_iperf_client(
+                self.ns_id,
+                iperf3_options_string,
+                self.destination_address.get_addr(with_subnet=False),
+                self.destination_address.is_ipv6(),
+                self.is_mptcp,
+                self.out,
+                self.err,
             )
-            self.out.seek(0)
-            out_str = self.out.read().decode()
-            parse = json.loads(out_str)
-            if not "error" in parse:
-                break
-            if waiting_time < 2:
-                dst_address = self.destination_address.get_addr(with_subnet=False)
-                logger.error("unable to connect server on destination %s", dst_address)
-                break
-            logger.info("%s\nRetrying to connect ...\n", parse["error"])
-            self.out.close()
-
-            # pylint: disable=consider-using-with
-            self.out = tempfile.TemporaryFile()
+            error = ""
+            if "json" in self.options:
+                self.out.seek(0)
+                output = self.out.read()
+                if output:
+                    error = json.loads(output).get("error", "")
+            if status == 0 and not error:
+                return
+            if not error or waiting_time < 2:
+                self.err.seek(0)
+                detail = error or self.err.read().decode(errors="replace")
+                raise RuntimeError(
+                    f"iperf3 client in {self.ns_id} failed ({status}): {detail}"
+                )
+            logger.info("%s\nRetrying to connect ...", error)
+            # The parser in the parent process shares these files with the worker.
+            for stream in (self.out, self.err):
+                stream.seek(0)
+                stream.truncate()
             waiting_time -= 1
             sleep(1)
 
@@ -208,7 +210,7 @@ class Iperf3Runner(Runner):
         # into a dictionary
         parsed_stats = json.loads(raw_stats)
         if "error" in parsed_stats:
-            return
+            raise ValueError(f"iperf3 client reported: {parsed_stats['error']}")
 
         # Extract from useful connection info from parsed data
         # Useful for diffrentiating between flows

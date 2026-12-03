@@ -68,7 +68,7 @@ class Runner:
 
     def run(self, engine_func, error_string_prefix="Error"):
         """
-        executes the given engine function and prints error(if any)
+        Execute an engine command and propagate its failure to the worker.
 
         Parameters
         ----------
@@ -77,8 +77,13 @@ class Runner:
         """
         try:
             return_code = engine_func(out=self.out, err=self.err)
-            if return_code != 0 and return_code is not None:
-                self.print_error(error_string_prefix)
+            if return_code not in (0, None):
+                self.err.seek(0)
+                detail = self.err.read().decode(errors="replace").strip()
+                raise RuntimeError(
+                    f"{error_string_prefix} in {self.ns_id} exited with code "
+                    f"{return_code}: {detail}"
+                )
         except KeyboardInterrupt:
             ns_name = TopologyMap.get_node(self.ns_id).name
             self.logger.debug(
@@ -86,15 +91,6 @@ class Runner:
                 error_string_prefix,
                 ns_name,
             )
-
-    def print_error(self, error_string_prefix):
-        """
-        Method to print error from `self.err`
-        """
-        self.err.seek(0)  # rewind to start of file
-        error = self.err.read().decode()
-        ns_name = TopologyMap.get_node(self.ns_id).name
-        self.logger.error("%s at %s. %s", error_string_prefix, ns_name, error)
 
     def get_meta_item(self):
         """

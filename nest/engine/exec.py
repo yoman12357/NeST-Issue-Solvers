@@ -87,7 +87,13 @@ def exec_subprocess_with_live_output(cmd):
 
 
 def exec_exp_commands(
-    cmd, stdout=PIPE, stderr=PIPE, timeout=None, signal_on_timeout=None
+    cmd,
+    stdout=PIPE,
+    stderr=PIPE,
+    timeout=None,
+    signal_on_timeout=None,
+    *,
+    duration_limit=False,
 ):
     """
     executes experiment related commands like ss, tc and netperf
@@ -105,6 +111,8 @@ def exec_exp_commands(
     signal_on_timeout : Signal
         signal to send to process on timeout. (Default = None)
         SIGKILL is sent by default if signal_on_timeout is not passed
+    duration_limit : bool
+        Treat reaching the requested measurement duration as normal completion.
     Returns
     -------
     int
@@ -118,11 +126,11 @@ def exec_exp_commands(
             if signal_on_timeout is not None:
                 proc.send_signal(signal_on_timeout)
 
-                # wait for the process to terminate so that,
-                # proc.returncode is set to return value
-                proc.wait()
             else:
                 proc.kill()
+            proc.wait()
+            if duration_limit:
+                return 0
             stderr.write(b"Connection timeout")
         return proc.returncode
 

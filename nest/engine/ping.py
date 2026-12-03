@@ -77,17 +77,14 @@ def run_exp_ping(ns_id, destination_ip, run_time, ipv6, out, err):
     int
         return code of the command executed
     """
-    if ipv6:
-        return exec_exp_commands(
-            f"ip netns exec {ns_id} ping -6 {destination_ip} -w {run_time} -D \
-            -i 0.2",
-            stdout=out,
-            stderr=err,
-        )
-
-    return exec_exp_commands(
-        f"ip netns exec {ns_id} ping {destination_ip} -w {run_time} -D \
-            -i 0.2",
+    family = "-6 " if ipv6 else ""
+    status = exec_exp_commands(
+        f"ip netns exec {ns_id} ping {family}{destination_ip} -w {run_time} -D -i 0.2",
         stdout=out,
         stderr=err,
     )
+    # Exit 1 with a ping report is a valid measurement of total packet loss.
+    # A namespace launch failure also returns 1, but produces no ping output.
+    if status == 1 and out.tell() > 0:
+        return 0
+    return status

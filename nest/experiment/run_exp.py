@@ -350,7 +350,9 @@ def run_experiment(exp):
 
     try:
         # Start traffic generation
-        run_workers(setup_flow_workers(exp_runners, exp_end_t))
+        run_workers(
+            setup_flow_workers(exp_runners, exp_end_t), phase="Traffic collection"
+        )
 
         logger.info("Parsing statistics...")
 

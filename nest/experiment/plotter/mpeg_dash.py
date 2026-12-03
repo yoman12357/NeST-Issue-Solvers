@@ -193,28 +193,8 @@ def plot_mpeg_dash(parsed_data):
             for server_ip in connection:
                 flow_data = connection[server_ip]
                 video_stats = flow_data["video"]
-                try:
-                    _plot_mpeg_dash(video_stats, node, server_ip, "Video")
-                except (KeyError, TypeError, ValueError, RuntimeError, IOError) as excp:
-                    logger.error(
-                        "Error generating plots for video statistics: %s",
-                        excp,
-                        exc_info=True,
-                    )
+                _plot_mpeg_dash(video_stats, node, server_ip, "Video")
 
                 if flow_data["audio"][0]["audio_enabled"] is True:
                     audio_stats = flow_data["audio"]
-                    try:
-                        _plot_mpeg_dash(audio_stats, node, server_ip, "Audio")
-                    except (
-                        KeyError,
-                        TypeError,
-                        ValueError,
-                        RuntimeError,
-                        IOError,
-                    ) as excp:
-                        logger.error(
-                            "Error generating plots for audio statistics: %s",
-                            excp,
-                            exc_info=True,
-                        )
+                    _plot_mpeg_dash(audio_stats, node, server_ip, "Audio")

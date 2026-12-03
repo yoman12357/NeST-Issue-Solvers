@@ -194,9 +194,7 @@ class CoAPRunner(Runner):
                     except json.decoder.JSONDecodeError:
                         continue
                 else:
-                    logger.error(
-                        "Unexpected JSON Error. Output dump: %s", raw_stats_out
-                    )
+                    raise ValueError(f"Invalid CoAP JSON output: {raw_stats_out}")
 
         # Parse errors
         parsed_stats_err = {}
@@ -214,7 +212,7 @@ class CoAPRunner(Runner):
                 except json.decoder.JSONDecodeError:
                     continue
             else:
-                logger.error("Unexpected JSON Error. Error dump: %s", raw_stats_err)
+                raise ValueError(f"Invalid CoAP JSON error output: {raw_stats_err}")
 
         # Get Destination IP address and add results to runner
         destination_ip = self.destination_address.get_addr(with_subnet=False)
