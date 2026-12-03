@@ -75,10 +75,10 @@ def run_ovpn_server(
         The IP address of the server's tun interface.
     """
 
-    if not is_port_free(ns_name, port):
-        raise ValueError(
-            f"OpenVPN is already running on port {port}. Try using another port."
-        )
+    # OpenVPN also accepts transport variants such as tcp4-server and udp6.
+    transport = proto[:3].lower()
+    if not is_port_free(ns_name, port, transport):
+        raise ValueError(f"{proto.upper()} port {port} is already in use in {ns_name}.")
 
     # Run OpenVPN server program in the specified namespace,
     # with the given arguments.

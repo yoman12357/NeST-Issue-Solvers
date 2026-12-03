@@ -55,7 +55,7 @@ def is_package_installed(package):
     return is_pkg_present
 
 
-def is_port_free(ns_name: str, port: int) -> bool:
+def is_port_free(ns_name: str, port: int, protocol: str | None = None) -> bool:
     """Check whether a local listening port is available in a namespace.
 
     Parameters
@@ -64,11 +64,25 @@ def is_port_free(ns_name: str, port: int) -> bool:
         Name of the network namespace to inspect.
     port : int
         Local port number to check.
+    protocol : str, optional
+        Inspect TCP or UDP. By default both protocols are checked.
 
     Returns
     -------
     bool
-        True if the port has no TCP listener or unconnected UDP socket.
+        True if there is no listening socket for the selected transport.
     """
-    command = ["ip", "netns", "exec", ns_name, "ss", "-H", "-lntu", f"sport = :{port}"]
+    protocols = {None: "-tu", "tcp": "-t", "udp": "-u"}
+    if protocol not in protocols:
+        raise ValueError("protocol must be tcp or udp")
+    command = [
+        "ip",
+        "netns",
+        "exec",
+        ns_name,
+        "ss",
+        "-Hln",
+        protocols[protocol],
+        f"sport = :{port}",
+    ]
     return not subprocess.check_output(command, text=True).strip()

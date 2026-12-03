@@ -32,6 +32,8 @@ class TestNamespacePort(unittest.TestCase):
             port = listener.getsockname()[1]
 
             self.assertFalse(is_port_free(self.server.id, port))
+            self.assertFalse(is_port_free(self.server.id, port, "tcp"))
+            self.assertTrue(is_port_free(self.server.id, port, "udp"))
             self.assertTrue(is_port_free(peer.id, port))
 
         self.assertTrue(is_port_free(self.server.id, port))
@@ -53,7 +55,7 @@ class TestNamespacePort(unittest.TestCase):
                 side_effect=AssertionError("OpenVPN would start on an occupied port"),
             ):
                 with self.assertRaisesRegex(
-                    ValueError, f"already running on port {port}"
+                    ValueError, f"UDP port {port} is already in use"
                 ):
                     run_ovpn_server(
                         self.server.id,
