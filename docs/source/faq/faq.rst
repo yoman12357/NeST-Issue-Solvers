@@ -4,6 +4,15 @@
 Frequently Asked Questions
 ==========================
 
+Why does sudo report that Python cannot find the nest module?
+-------------------------------------------------------------
+
+``sudo python3`` can select a different interpreter or search root's
+site-packages directory. Run the example with the interpreter that has
+NeST installed, such as ``sudo .venv/bin/python example.py``.
+See :ref:`running-nest-with-sudo` for setup instructions and the
+conditions under which ``sudo -E`` can preserve your environment.
+
 NeST always deletes the network namespaces it creates. How do I disable this?
 -----------------------------------------------------------------------------
 

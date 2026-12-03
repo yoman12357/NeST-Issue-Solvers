@@ -108,11 +108,12 @@ the program and analyze the output.
 
 ii) Running network experiment
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-The command to run this program and a sample output are shown below:
+From the checkout root, use the interpreter where you installed NeST.
+This example uses the virtual environment from :ref:`running-nest-with-sudo`.
 
 .. code-block:: console
 
-    $ sudo python3 point-to-point-1.py
+    $ sudo .venv/bin/python examples/basic-examples/point-to-point-1.py
 
     === PING from h1 to 192.168.1.2 ===
 

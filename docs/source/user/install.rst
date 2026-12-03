@@ -272,3 +272,18 @@ implementation and policy support it::
 Some versions of `Ubuntu's sudo-rs <https://ubuntu.com/server/docs/reference/other-tools/sudo-rs/>`_
 ignore ``-E``. The first command is sufficient to select the virtual
 environment and run this example.
+
+If you installed NeST with pip for your user account, root's Python may
+use a different site-packages directory and fail to import ``nest``.
+Create a virtual environment and install the package there::
+
+    $ python3 -m venv .venv
+    $ .venv/bin/python -m pip install nest
+
+For an editable source checkout, use ``.venv/bin/python -m pip install -e .``.
+Pass the path to that interpreter to ``sudo``.
+
+Inside the privileged NeST Docker container described above, use the
+preinstalled interpreter directly::
+
+    $ python3 examples/basic-examples/point-to-point-1.py

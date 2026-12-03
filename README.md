@@ -21,6 +21,11 @@ Instructions to install `NeST` can be found in
 Several examples, that explain the basic APIs and features of NeST, are
 available in the [examples directory](https://gitlab.com/nitk-nest/nest/-/tree/master/examples).
 
+From a checkout with NeST installed in `.venv`, run
+`sudo .venv/bin/python examples/basic-examples/point-to-point-1.py`.
+See [Running NeST with sudo](docs/source/user/install.rst#running-nest-with-sudo)
+for pip, source, and Docker installations.
+
 ## Documentation
 
 The documentation of NeST APIs can be read online at:
@@ -46,4 +51,4 @@ To contribute, read [CONTRIBUTING.md](https://gitlab.com/nitk-nest/nest/-/blob/m
 
 ## NeST-Issue-Solvers
 
-See [check.md](check.md) to verify issues #161, #209, and #192 on Linux.
+See [check.md](check.md) for native Linux checks for all ten issue changes.
