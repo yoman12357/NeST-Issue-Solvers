@@ -37,6 +37,51 @@ communicate. If not, then we can add routes to interfaces to ensure that
 non-adjacent interfaces can communicate. You can refer to :ref:`tutorial`
 section for more details on these APIs.
 
+.. _traffic-shaping-with-ifb:
+
+Traffic shaping with IFB
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+A link created by ``connect()`` uses a virtual Ethernet (veth) pair.
+Each node owns one end. When you configure traffic shaping, NeST installs
+a Hierarchical Token Bucket (HTB) class on the sending veth to control
+bandwidth. Its ``netem`` child queueing discipline (qdisc) applies delay
+and other link impairments.
+
+In NeST, ``netem`` and a user-selected qdisc such as ``fq_codel`` each
+occupy a leaf under an HTB class. NeST creates an Intermediate Functional
+Block (IFB) device so it can apply both qdiscs to the same outgoing
+traffic. The IFB lives in the sending node's namespace.
+
+When ``set_qdisc()`` first creates the IFB, NeST installs a ``u32``
+filter on the sending veth's root HTB qdisc. The filter uses
+``mirred egress redirect`` to send outgoing packets to the IFB. The IFB
+has its own HTB class with the selected qdisc as its child. NeST copies
+an already configured interface rate to the IFB when it sets the qdisc.
+
+After a packet leaves the IFB queue, Linux returns it to the original
+veth's transmit path. The packet passes through the veth's ``netem``
+qdisc and crosses the veth pair to the receiving node.
+
+.. code-block:: text
+
+    Sending node namespace
+      Outgoing packet
+          |
+          v
+      Sending veth: root HTB and u32/mirred filter
+          | redirect
+          v
+      IFB: root HTB -> HTB class -> selected qdisc
+          | return to the sending veth
+          v
+      Sending veth: HTB class -> netem
+          |
+          | veth pair
+          v
+    Receiving node namespace
+      Peer veth
+
 Experiment Module
 -----------------
 

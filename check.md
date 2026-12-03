@@ -15,7 +15,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e . pytest
 ```
 
-## Check all three issues together
+## Check the three runtime fixes together
 
 Run this command from the repository root.
 
@@ -35,6 +35,21 @@ Expect **5 passed**. A skip in the Gnuplot test indicates that Gnuplot was unava
 | [#192](https://gitlab.com/nitk-nest/nest/-/work_items/192) | An unsuccessful parser or plotter child exit reaches the parent as a `RuntimeError`. The error includes the phase, worker names, and exit codes. Log-only errors still use the existing handling. |
 
 The regression tests for #161 previously passed in WSL 2. The combined run is the first planned runtime check for #209 and #192.
+
+## Check the IFB developer docs
+
+For [#168](https://gitlab.com/nitk-nest/nest/-/work_items/168), build the
+developer docs from the repository root. Use the virtual environment
+from the setup above.
+
+```bash
+.venv/bin/python -m pip install -r docs/doc_requirements.txt
+(cd docs && sudo env MPLBACKEND=Agg ../.venv/bin/python -m sphinx -b html source build/html)
+```
+
+Open `docs/build/html/developer/architecture.html#traffic-shaping-with-ifb`.
+The packet-path diagram should show the redirect from the sending veth to
+the IFB, the selected qdisc on the IFB, and `netem` on the sending veth.
 
 ## Troubleshoot Linux prerequisites
 
