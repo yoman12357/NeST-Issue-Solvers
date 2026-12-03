@@ -3,6 +3,8 @@
 
 """Traffic control management"""
 
+import subprocess
+
 from .exec import exec_subprocess
 
 # Only bandwidth and latency is considered
@@ -319,3 +321,25 @@ def get_tc_version():
         string containing current tc version
     """
     return exec_subprocess("tc -V", output=True)
+
+
+def require_fq_pie_support():
+    """Check that the installed tc recognizes FQ-PIE options."""
+    # tc exits with status one for both qdisc help and an unknown qdisc.
+    result = subprocess.run(
+        ["tc", "qdisc", "add", "fq_pie", "help"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        check=False,
+    )
+    output = result.stdout.strip()
+    if not any(
+        line.startswith("Usage:") and "fq_pie" in line.split()
+        for line in output.splitlines()
+    ):
+        raise RuntimeError(
+            "The installed iproute2 tc does not report fq_pie support. "
+            "Install an iproute2 version with FQ-PIE support. "
+            f"tc output: {output or 'no output'}"
+        )

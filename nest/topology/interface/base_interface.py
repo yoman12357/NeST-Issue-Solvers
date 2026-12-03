@@ -11,6 +11,7 @@ from nest.input_validator import input_validator
 from nest.input_validator.metric import Bandwidth, Delay, Distribution, Percentage
 from nest.topology.device import Ifb, Device
 from nest.engine.mptcp import get_default_mptcp_flags, possible_mptcp_flags
+from nest.engine.tc import require_fq_pie_support
 
 logger = logging.getLogger(__name__)
 
@@ -577,11 +578,20 @@ class BaseInterface:
             Link bandwidth
         """
 
+        self._validate_qdisc(qdisc)
+        self._apply_qdisc(qdisc, **kwargs)
+
+    @staticmethod
+    def _validate_qdisc(qdisc):
         qdisc_list = ["choke", "codel", "fq_codel", "pie", "fq_pie", "pfifo", "red"]
 
         if qdisc not in qdisc_list:
             raise ValueError(f"{qdisc} is not a valid Qdisc")
 
+        if qdisc == "fq_pie":
+            require_fq_pie_support()
+
+    def _apply_qdisc(self, qdisc, **kwargs):
         self._device.set_structure()
 
         if self._ifb is None:
@@ -611,11 +621,14 @@ class BaseInterface:
             (Default value = None)
         """
 
+        if qdisc is not None:
+            self._validate_qdisc(qdisc)
+
         self.set_bandwidth(bandwidth)
         self.set_delay(delay)
 
         if qdisc is not None:
-            self.set_qdisc(qdisc, **kwargs)
+            self._apply_qdisc(qdisc, **kwargs)
 
     def enable_offload(self, offload_name):
         """

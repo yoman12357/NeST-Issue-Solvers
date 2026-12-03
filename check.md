@@ -111,6 +111,23 @@ Expect **6 passed**. The tests record the commands for namespace creation,
 deletion, and process cleanup, plus veth and IFB setup and interface mode.
 They intercept subprocess launches so the tested commands never run.
 
+## Check FQ-PIE support detection
+
+For [#155](https://gitlab.com/nitk-nest/nest/-/work_items/155), run the
+FQ-PIE tests from the repository root.
+
+```bash
+sudo env MPLBACKEND=Agg .venv/bin/python -m pytest -q nest/tests/test_fq_pie.py
+```
+
+Expect **4 passed**. The tests check that both interface APIs reject an
+unsupported `tc` before changing the interface, accept FQ-PIE help from
+a supported `tc`, and skip this check for other queue disciplines.
+
+To check the installed `tc` directly, run `tc qdisc add fq_pie help`.
+An FQ-PIE usage message confirms that the installed tool recognizes the
+options. The kernel also needs FQ-PIE support to install the queue.
+
 ## Troubleshoot Linux prerequisites
 
 - If NeST reports a network namespace permission error, run `sudo unshare --net true`. If it fails, use a Linux host or VM that allows network namespace creation.
