@@ -253,7 +253,7 @@ class BaseInterface:
         """
         if self._ifb is not None:
             for qdisc in self._ifb.qdisc_list:
-                if qdisc.parent == "1:1" and qdisc.handle == "11:":
+                if qdisc.parent == "1:1":
                     return qdisc
         return None
 
@@ -290,6 +290,8 @@ class BaseInterface:
         bandwidth_parameter = {"rate": bandwidth.string_value}
 
         self._device.change_class("htb", "1:", "1:1", **bandwidth_parameter)
+        if self._ifb is not None:
+            self._ifb.set_bandwidth(self._bandwidth)
 
     @input_validator
     def set_delay(self, delay: Delay):
@@ -597,11 +599,12 @@ class BaseInterface:
         if self._ifb is None:
             self._create_and_mirred_to_ifb()
 
-        if self._bandwidth is not None:
+        self._ifb._replace_leaf_qdisc(qdisc, **kwargs)
+        if (
+            self._bandwidth is not None
+            and self._bandwidth != self._ifb.current_bandwidth
+        ):
             self._ifb.set_bandwidth(self._bandwidth)
-
-        self._ifb.delete_qdisc("11:")
-        self._ifb.add_qdisc(qdisc, "1:1", "11:", **kwargs)
 
     @input_validator
     def set_attributes(
@@ -622,13 +625,10 @@ class BaseInterface:
         """
 
         if qdisc is not None:
-            self._validate_qdisc(qdisc)
+            self.set_qdisc(qdisc, **kwargs)
 
         self.set_bandwidth(bandwidth)
         self.set_delay(delay)
-
-        if qdisc is not None:
-            self._apply_qdisc(qdisc, **kwargs)
 
     def enable_offload(self, offload_name):
         """

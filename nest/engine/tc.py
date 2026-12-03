@@ -59,10 +59,14 @@ def add_qdisc(ns_name, dev_name, qdisc, parent="", handle="", **kwargs):
     for param, value in kwargs.items():
         qdisc_params += param + " " + value + " "
 
-    exec_subprocess(
+    status = exec_subprocess(
         f"tc -n {ns_name} qdisc add dev {dev_name}"
         f" {parent} {handle} {qdisc} {qdisc_params}"
     )
+    if status:
+        raise RuntimeError(
+            f"tc could not install {qdisc} on {dev_name} in {ns_name} (exit {status})"
+        )
 
 
 def change_qdisc(ns_name, dev_name, qdisc, parent, handle, **kwargs):
@@ -125,10 +129,14 @@ def replace_qdisc(ns_name, dev_name, qdisc, parent="", handle="", **kwargs):
     for param, value in kwargs.items():
         qdisc_params += param + " " + value + " "
 
-    exec_subprocess(
+    status = exec_subprocess(
         f"tc -n {ns_name} qdisc replace dev {dev_name}"
         f" {parent} {handle} {qdisc} {qdisc_params}"
     )
+    if status:
+        raise RuntimeError(
+            f"tc could not install {qdisc} on {dev_name} in {ns_name} (exit {status})"
+        )
 
 
 def delete_qdisc(ns_name, dev_name, parent, handle):

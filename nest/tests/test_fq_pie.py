@@ -64,3 +64,27 @@ class TestFqPieSupport(unittest.TestCase):
 
         self.tc.assert_not_called()
         self.assertEqual(self.interface.get_qdisc().qdisc, "fq_codel")
+
+    def test_direct_ifb_rejects_unsupported_tc(self):
+        self.interface.set_qdisc("fq_codel")
+        ifb = TopologyMap.get_device(self.interface.node_id, self.interface.ifb_id)
+        self.popen.reset_mock()
+        with self.assertRaisesRegex(RuntimeError, "iproute2.*fq_pie"):
+            ifb.set_qdisc("fq_pie")
+        self.popen.assert_not_called()
+        self.assertEqual(self.interface.get_qdisc().qdisc, "fq_codel")
+
+    def test_kernel_rejection_preserves_existing_leaf(self):
+        self.interface.set_qdisc("fq_codel")
+        handle = self.interface.get_qdisc().handle
+        self.tc.return_value = CompletedProcess(
+            [], 1, "Usage: ... fq_pie [ limit PACKETS ]"
+        )
+        self.popen.reset_mock()
+        self.popen.return_value.__enter__.return_value.returncode = 2
+        with self.assertRaisesRegex(RuntimeError, "tc could not install fq_pie"):
+            self.interface.set_attributes("5mbit", "20ms", "fq_pie")
+        self.popen.assert_called_once()
+        self.assertIn("replace", self.popen.call_args.args[0])
+        self.assertEqual(self.interface.get_qdisc().qdisc, "fq_codel")
+        self.assertEqual(self.interface.get_qdisc().handle, handle)

@@ -78,7 +78,7 @@ class Ifb(Device):
         # a classid is needed and htb gives it that, since it's a class
         self.add_qdisc("htb", "root", "1:", **default_route)
         self.add_class("htb", "1:", "1:1", **default_bandwidth)
-        self.add_qdisc("pfifo", "1:1", "11:")
+        self.add_qdisc("pfifo", "1:1", "12:")
 
         action_redirect = {
             "match": "u32 0 0",  # from man page examples
@@ -128,9 +128,20 @@ class Ifb(Device):
             Link bandwidth
         """
 
-        current_bandwidth_parameter = {"rate": self.current_bandwidth}
+        if qdisc == "fq_pie":
+            engine.require_fq_pie_support()
+        self._replace_leaf_qdisc(qdisc, **kwargs)
 
-        self.change_class("1:", "htb", "1:1", **current_bandwidth_parameter)
-
-        self.delete_qdisc("11:")
-        self.add_qdisc(qdisc, "1:1", "11:", **kwargs)
+    def _replace_leaf_qdisc(self, qdisc, **kwargs):
+        """Install a validated leaf and record it only after tc succeeds."""
+        leaf = next((queue for queue in self.qdisc_list if queue.parent == "1:1"), None)
+        if leaf is None:
+            self.add_qdisc(qdisc, "1:1", "11:", **kwargs)
+            return
+        # Linux needs an unused handle to graft a different qdisc kind.
+        handle = "12:" if leaf.handle == "11:" else "11:"
+        engine.replace_qdisc(
+            self.node_id, self.id, qdisc, leaf.parent, handle, **kwargs
+        )
+        leaf.qdisc = qdisc
+        leaf.handle = handle
